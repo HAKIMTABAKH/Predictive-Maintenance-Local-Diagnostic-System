@@ -172,7 +172,7 @@ The Java UI (Phase 6) can start in parallel after Phase 0, using a fake publishe
 ## 9. Status
 
 - [x] Phase 0: Setup and contracts
-- [ ] Phase 1: Hardware simulation and drivers
+- [x] Phase 1: Hardware simulation and drivers
 - [ ] Phase 2: Core multitasking and safety
 - [ ] Phase 3: Configuration and Flash storage
 - [ ] Phase 4: Captive portal

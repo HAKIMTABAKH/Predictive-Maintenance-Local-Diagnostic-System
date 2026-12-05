@@ -1,0 +1,10 @@
+{
+  "name": "bme280",
+  "author": "Projet 10",
+  "pins": ["VCC", "GND", "SDA", "SCL"],
+  "controls": [
+    { "id": "temperature", "label": "Temperature (°C)", "type": "range", "min": -40, "max": 85, "step": 0.1 },
+    { "id": "humidity", "label": "Humidity (%)", "type": "range", "min": 0, "max": 100, "step": 0.1 },
+    { "id": "pressure", "label": "Pressure (Pa)", "type": "range", "min": 30000, "max": 110000, "step": 10 }
+  ]
+}
