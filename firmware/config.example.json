@@ -1,0 +1,10 @@
+{
+  "wifi_ssid": "Hakim",
+  "wifi_password": "YOUR_WIFI_PASSWORD",
+  "temp_warn": 60,
+  "temp_crit": 80,
+  "disp_crit": 15,
+  "mqtt_host": "broker.example.com",
+  "mqtt_port": 1883,
+  "device_id": "esp32-sim-01"
+}
