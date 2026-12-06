@@ -38,14 +38,16 @@ def _apply(state_name, servo, buzzer, rgb):
         rgb.green()
 
 
-async def task_safety(state, watchdog=None):
+async def task_safety(state, watchdog=None, config_data=None):
     global _outputs
     servo = Servo(pins.SERVO)
     buzzer = Buzzer(pins.BUZZER)
     rgb = RGB(pins.RGB_R, pins.RGB_G, pins.RGB_B)
     _outputs = (servo, buzzer, rgb)
     button = Button(pins.BUTTON)
-    machine = SafetyMachine()
+    from ..thresholds import Thresholds
+    machine = SafetyMachine(Thresholds(config_data))
+    state.safety_machine = machine
     _apply(SafetyMachine.NORMAL, servo, buzzer, rgb)
     warning_on = False
     warning_changed = ticks_ms()

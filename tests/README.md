@@ -1,5 +1,72 @@
 # Phase 1 Wokwi device tests
 
+## Phase 3 configuration and Flash storage
+
+Run desktop validation and safety update tests with:
+
+```sh
+python3 -m unittest discover -s tests/pc -v
+```
+
+Upload `firmware/config.py`, `firmware/thresholds.py`, `firmware/main.py` and
+the dependent firmware package to Wokwi. Use `mpremote fs cp` to add or remove
+`/config.json` and `/config.json.tmp`, then inspect the serial boot log and
+filesystem. Scenarios:
+
+1. First boot without `config.json`: expect defaults, `MISSING`,
+   `provisioned=False`, and the log saying it would enter AP mode in Phase 4.
+2. Upload a valid config with a lower `temp_warn`: expect that value in the
+   redacted boot log and WARNING at the lower threshold.
+3. Upload malformed JSON: expect defaults, `CORRUPT`, a backup at
+   `/config.json.bad`, and continued operation.
+4. Upload valid JSON with invalid fields: expect per-key defaults and
+   `INVALID_FIELDS`; no password is printed.
+5. Call `config.save(valid_config)`, soft reset, and confirm values persist.
+6. Remove `config.json`, leave a valid `config.json.tmp`, then soft reset;
+   expect recovery into `config.json` with status `OK`.
+7. Ctrl-click (Cmd-click on Mac) the Wokwi Test button to latch it pressed,
+   then reset the ESP32. The sticky press remains active across the reset; after
+   boot, expect the OLED reset message, removal report, and
+   default/unprovisioned boot state. Ctrl-click again to release it.
+
+Persistence observation during Phase 3: uploaded files and directories were
+still present after `mpremote` caused a soft reset. A fresh Wokwi simulator
+session started with only `boot.py`, so its filesystem does not persist across
+a full session restart. The `config.save()` path itself has not yet been
+exercised on-device; run scenario 5 to verify its write and rename behavior.
+
+Wokwi execution record (2026-12-06): all seven functional scenarios passed in
+the VS Code simulator. First boot reported `MISSING` and unprovisioned; the
+valid config reported `OK` and provisioned; malformed JSON reported `CORRUPT`
+and `/config.json.bad` was confirmed in the filesystem; an invalid temperature
+threshold reported `INVALID_FIELDS`, kept the valid SSID, and fell back to
+60 °C. `config.save()` persisted a new 42 °C warning threshold over an existing
+config through reboot, and a 53.2 °C sample triggered WARNING. A valid leftover
+temp file recovered with status `OK` and a 43 °C warning threshold. Ctrl-click
+latched the GPIO 4 button across reset; factory reset removed
+`/config.json` and `/config.json.bad`, then booted with `MISSING` and
+`provisioned=False`.
+
+During manual filesystem inspection, interrupting the running safety loop from
+the REPL stopped watchdog feeding and caused the expected watchdog reboot. Do
+not use the REPL while measuring normal runtime; upload a test file or use
+`mpremote run` to perform short checks and reboot promptly.
+
+`config.save()` successfully replaced an existing file in Wokwi, but its
+fallback initially hid whether `os.rename()` replaced the target directly.
+The direct Wokwi probe then reported `DIRECT_RENAME=REPLACED` and
+`RENAME_TARGET_CONTENTS=new`; the fallback was not needed on this simulator
+filesystem. The probe is available at:
+
+```sh
+mpremote connect port:rfc2217://localhost:4000 run tests/wokwi/phase3_rename_probe.py
+```
+
+The probe prints `DIRECT_RENAME=REPLACED` or `DIRECT_RENAME=REJECTED` and, if
+needed, confirms that remove-then-rename succeeds. The Wokwi CLI separately
+reported exhausted monthly free CI minutes; the functional checks above ran in
+the VS Code simulator.
+
 ## Phase 2 core multitasking and safety
 
 Start the normal Wokwi project. `firmware/main.py` starts sensors, local safety

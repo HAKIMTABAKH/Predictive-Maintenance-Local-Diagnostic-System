@@ -1,10 +1,13 @@
 {
-  "wifi_ssid": "Hakim",
+  "schema_version": 1,
+  "device_id": "esp32-sim-01",
+  "wifi_ssid": "YOUR_WIFI_SSID",
   "wifi_password": "YOUR_WIFI_PASSWORD",
   "temp_warn": 60,
   "temp_crit": 80,
+  "disp_warn": 5,
   "disp_crit": 15,
   "mqtt_host": "broker.example.com",
   "mqtt_port": 1883,
-  "device_id": "esp32-sim-01"
+  "mqtt_base_topic": "projet10"
 }

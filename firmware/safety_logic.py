@@ -1,8 +1,10 @@
 """Hardware-independent safety state machine, also importable on desktop Python."""
 try:
     from . import thresholds as defaults
+    from . import config as config_store
 except ImportError:
     import thresholds as defaults
+    import config as config_store
 
 
 class SafetyMachine:
@@ -20,6 +22,38 @@ class SafetyMachine:
         self._critical_sequence = None
         self._warning_clear_count = 0
         self._last_sample = {}
+
+    def apply_thresholds(self, new_thresholds):
+        """Validate all four limits, then replace them as one atomic update."""
+        if not isinstance(new_thresholds, dict):
+            return False, ["thresholds must be an object"]
+        candidate = self.limits.as_dict() if hasattr(self.limits, "as_dict") else {
+            "temp_warn": self.limits.TEMP_WARN, "temp_crit": self.limits.TEMP_CRIT,
+            "disp_warn": self.limits.DISP_WARN_CM, "disp_crit": self.limits.DISP_CRIT_CM}
+        candidate.update(new_thresholds)
+        clean, errors = config_store.validate(dict(config_store.DEFAULTS, **candidate))
+        # Only threshold fields are accepted here; other config keys are ignored.
+        if errors:
+            return False, errors
+        updated = defaults.Thresholds(clean)
+        # Preserve custom non-config safety constants if supplied by a caller.
+        for name in ("RATE_LIMIT_CM_S", "TEMP_HYSTERESIS", "DISP_HYSTERESIS_CM",
+                     "RATE_HYSTERESIS_CM_S", "WARNING_CLEAR_SAMPLES",
+                     "CRITICAL_SAMPLES", "SENSOR_FAIL_WARNING", "SENSOR_FAIL_CRITICAL"):
+            if hasattr(self.limits, name):
+                setattr(updated, name, getattr(self.limits, name))
+        self.limits = updated
+        return True, []
+
+    def persist_thresholds(self, config_data=None):
+        """Explicitly persist current thresholds; caller controls Flash writes."""
+        if config_data is None:
+            config_data, _ = config_store.load()
+        updated = dict(config_data)
+        updated.update(self.limits.as_dict() if hasattr(self.limits, "as_dict") else {
+            "temp_warn": self.limits.TEMP_WARN, "temp_crit": self.limits.TEMP_CRIT,
+            "disp_warn": self.limits.DISP_WARN_CM, "disp_crit": self.limits.DISP_CRIT_CM})
+        return config_store.save(updated)
 
     def _fault(self, sample, critical=False):
         failures = sample.get("sensor_failures", {})

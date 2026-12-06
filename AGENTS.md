@@ -86,14 +86,14 @@ project10/
 
 ## 6. MQTT contract (draft, freeze it in Phase 0)
 
-Base topic: `projet10/<device_id>/...`
+Base topic: `<mqtt_base_topic>/<device_id>/...` (defaults: `projet10/esp32-sim-01`)
 
 | Topic | Direction | Payload (JSON) |
 |---|---|---|
 | `.../telemetry` | ESP32 → Java | `{ "ts": 0, "temp": 24.5, "hum": 40.1, "dist": 35.2, "state": "NORMAL" }` |
 | `.../alert` | ESP32 → Java | `{ "ts": 0, "type": "OVERHEAT", "value": 82.3, "level": "CRITICAL" }` |
 | `.../status` | ESP32 → Java | `{ "online": true, "mode": "STA" }` (use MQTT last will for offline) |
-| `.../cmd` | Java → ESP32 | `{ "cmd": "set_thresholds", "temp_warn": 60, "temp_crit": 80, "disp_crit": 15 }`, `{ "cmd": "ack" }`, `{ "cmd": "reset" }` |
+| `.../cmd` | Java → ESP32 | `{ "cmd": "set_thresholds", "temp_warn": 60, "temp_crit": 80, "disp_warn": 5, "disp_crit": 15 }`, `{ "cmd": "ack" }`, `{ "cmd": "reset" }` |
 
 Rules: telemetry about every 1 s, alerts immediately, QoS 0 for telemetry and QoS 1 for alerts and commands.
 
@@ -174,7 +174,7 @@ The Java UI (Phase 6) can start in parallel after Phase 0, using a fake publishe
 - [x] Phase 0: Setup and contracts
 - [x] Phase 1: Hardware simulation and drivers
 - [x] Phase 2: Core multitasking and safety
-- [ ] Phase 3: Configuration and Flash storage
+- [x] Phase 3: Configuration and Flash storage
 - [ ] Phase 4: Captive portal
 - [ ] Phase 5: Networking (MQTT)
 - [ ] Phase 6: Java interface
@@ -202,6 +202,27 @@ the reported actuation time (about 200 ms for temperature and 50 ms for
 distance). Sensor-failure escalation passed in the desktop tests; Wokwi's
 automated scenario did not inject a failed sensor read. The Wokwi runner also
 printed an RFC2217 socket-close warning after reporting scenario completion.
+
+### Phase 3 verification record (2026-12-06)
+
+**Status: COMPLETE.** PC configuration and safety tests passed (20/20), Python
+compilation passed, `git diff --check` passed, and Wokwi diagram lint passed
+with the same informational undocumented-board notice. All seven configuration
+scenarios passed in the VS Code Wokwi simulator: first boot used defaults and
+reported unprovisioned; valid config loaded and lowered the warning threshold;
+malformed JSON fell back to defaults and was renamed to `.bad`; invalid
+`temp_warn` fell back to 60 °C while the valid SSID remained; saved threshold
+42 survived reboot and triggered WARNING at a 53.2 °C sample; valid `.tmp`
+recovery loaded threshold 43 and triggered WARNING; and GPIO 4 factory reset
+removed `config.json` and `.bad`, then booted with defaults and
+`provisioned=False`. The Wokwi filesystem reset on a fresh simulator session
+and retained uploaded files across soft reset. A direct rename probe reported
+`DIRECT_RENAME=REPLACED` for an existing target, so `config.save()` did not
+need its remove-then-rename fallback on this simulator filesystem. Interrupting
+the running program in the REPL stopped safety-task watchdog feeding and caused
+a watchdog reset; short `mpremote run` probes were used for the remaining checks.
+The Wokwi CLI's monthly CI quota was exhausted, so the checks ran through the
+VS Code simulator instead.
 
 ## 10. Agent working instructions
 
