@@ -173,12 +173,35 @@ The Java UI (Phase 6) can start in parallel after Phase 0, using a fake publishe
 
 - [x] Phase 0: Setup and contracts
 - [x] Phase 1: Hardware simulation and drivers
-- [ ] Phase 2: Core multitasking and safety
+- [x] Phase 2: Core multitasking and safety
 - [ ] Phase 3: Configuration and Flash storage
 - [ ] Phase 4: Captive portal
 - [ ] Phase 5: Networking (MQTT)
 - [ ] Phase 6: Java interface
 - [ ] Phase 7: Testing, measurement and report
+
+### Phase 2 verification record (2026-12-06)
+
+**Status: COMPLETE.** Desktop safety-logic tests passed (7/7), Python syntax
+compilation passed, Wokwi diagram lint passed with one informational notice
+(`board-esp32-devkit-c-v4` is undocumented), and the BME280 custom chip compiled
+successfully. The Phase 2 firmware was uploaded and executed under Wokwi
+MicroPython. The automated scenario in `tests/wokwi/phase2_safety.yaml`
+completed successfully: temperature and distance each triggered WARNING and
+CRITICAL, reset was refused while hot and accepted after cooling, critical
+remained latched until reset, and the OLED critical screenshot was captured at
+`tests/wokwi/phase2-critical.png`. The startup HC-SR04 baseline was 101.4 cm
+with the 100 cm diagram setting. `machine.WDT(timeout=5000)` was probed and
+enabled; the full scenario ran without a watchdog reset.
+
+Measured actuation time from the confirming sample timestamp in the final
+Wokwi run: temperature WARNING 10.195 ms, temperature CRITICAL 34.309 ms,
+displacement WARNING 27.021 ms, and displacement CRITICAL 26.719 ms. The
+two-consecutive-sample confirmation adds up to one fresh-sample interval before
+the reported actuation time (about 200 ms for temperature and 50 ms for
+distance). Sensor-failure escalation passed in the desktop tests; Wokwi's
+automated scenario did not inject a failed sensor read. The Wokwi runner also
+printed an RFC2217 socket-close warning after reporting scenario completion.
 
 ## 10. Agent working instructions
 

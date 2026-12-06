@@ -1,5 +1,30 @@
 # Phase 1 Wokwi device tests
 
+## Phase 2 core multitasking and safety
+
+Start the normal Wokwi project. `firmware/main.py` starts sensors, local safety
+and OLED tasks; there is no Wi-Fi, MQTT, portal or persistent configuration in
+this phase. Default limits are 60/80 °C and 5/15 cm deviation from the
+five-reading startup distance baseline. Two consecutive critical samples reject
+single spikes and add up to one sensor period (about 200 ms for temperature,
+50 ms for distance), plus sensor-read time. A distance timeout is bounded at
+30 ms. On startup, the task waits 100 ms, discards one echo, then calibrates;
+this takes up to about 330 ms including five timeout samples.
+
+| Scenario | What to do | OLED / RGB / buzzer / servo / serial expected |
+|---|---|---|
+| Temperature warning then critical | Raise BME280 above 60 °C, then above 80 °C and hold for two acquisitions. | WARNING shows state and measurements; RGB orange, buzzer intermittent, servo operating. CRITICAL OLED shows fault/value and `RESET BTN`; RGB red, continuous buzzer, servo safe. Serial logs fault and reaction time in microseconds. |
+| Displacement warning then critical | Move HC-SR04 slider more than 5 cm then more than 15 cm from startup baseline. | Same WARNING then CRITICAL output behavior; OLED critical fault is `DISPLACEMENT`. |
+| Critical latch | After CRITICAL, return both measurements to normal. | CRITICAL remains on OLED; red, continuous buzzer and safe servo remain. |
+| Reset while high, then low | Press button B/GPIO 4 while any value remains at/above warning, then lower all readings below warning minus hysteresis and press again. | First press logs `RESET False` with reason and remains critical. Second logs accepted and returns to normal: green, buzzer off, servo operating. |
+| Sensor failure | If Wokwi permits it, disconnect or force invalid sensor reads; otherwise this needs a driver fault injection on hardware. | Three consecutive failures warn with `SENSOR_FAIL`; ten failures latch critical and activate safe outputs. Serial reports the transition/reaction time. |
+
+Run desktop state-machine tests with `python3 -m unittest discover -s tests/pc -v`.
+The automated Wokwi thermal, displacement, refusal, and reset sequence is
+`tests/wokwi/phase2_safety.yaml`. It intentionally leaves 240 seconds at the
+start for uploading `firmware/` over RFC2217 and launching `firmware/main.py`.
+It captures the critical OLED screen at `tests/wokwi/phase2-critical.png`.
+
 These are standalone tests. Run one directly with `mpremote run`; it prints
 `PASS` or `FAIL` in the terminal. They do not start the Phase 2 runtime or
 safety state machine.

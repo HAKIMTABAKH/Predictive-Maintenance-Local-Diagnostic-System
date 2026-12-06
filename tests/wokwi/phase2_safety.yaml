@@ -1,0 +1,64 @@
+name: Phase 2 local safety, latching, and reset
+version: 1
+author: Projet 10
+steps:
+  # The MicroPython project is uploaded over RFC2217 after the board boots.
+  - delay: 240s
+  - set-control:
+      part-id: bme280
+      name: temperature
+      value: 65
+  - wait-serial: "SAFETY WARNING OVERHEAT"
+  - set-control:
+      part-id: bme280
+      name: temperature
+      value: 85
+  - wait-serial: "SAFETY CRITICAL OVERHEAT"
+  - delay: 1s
+  - take-screenshot:
+      part-id: oled
+      save-to: phase2-critical.png
+  - set-control:
+      part-id: button
+      name: pressed
+      value: 1
+  - wait-serial: "RESET False"
+  - set-control:
+      part-id: bme280
+      name: temperature
+      value: 25
+  - delay: 1s
+  - set-control:
+      part-id: button
+      name: pressed
+      value: 0
+  - delay: 100ms
+  - set-control:
+      part-id: button
+      name: pressed
+      value: 1
+  - wait-serial: "RESET True"
+  - set-control:
+      part-id: button
+      name: pressed
+      value: 0
+  - set-control:
+      part-id: ultra
+      name: distance
+      value: 110
+  - wait-serial: "SAFETY WARNING DISPLACEMENT"
+  - set-control:
+      part-id: ultra
+      name: distance
+      value: 125
+  - wait-serial: "SAFETY CRITICAL DISPLACEMENT"
+  - set-control:
+      part-id: ultra
+      name: distance
+      value: 100
+  - delay: 1s
+  - set-control:
+      part-id: button
+      name: pressed
+      value: 1
+  - wait-serial: "RESET True"
